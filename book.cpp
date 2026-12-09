@@ -1,18 +1,50 @@
 #include <list>
 #include <map>
 #include <iostream>
+#include <unordered_map>
 using namespace std;
 
 struct Order{
     int id, price, qty;
 };
 
+struct Loc{
+    bool isBid;
+    int price;
+    list<Order>::iterator it;
+};
+unordered_map<int, Loc> idx;
 map<int, list<Order>> asks;
 map<int, list<Order>, greater<int>> bids;
+
+bool cancel(int id){
+    if(idx.find(id) == idx.end()){
+        cout << "CANCEL FAILED " << id << "\n";
+        return false;
+    }
+    else{
+        Loc loc = idx[id];
+        if(loc.isBid){
+            auto level = bids.find(loc.price);
+            level->second.erase(loc.it);
+            if(level->second.empty()) bids.erase(level);
+        }
+        else{
+            auto level = asks.find(loc.price);
+            level->second.erase(loc.it);
+            if(level->second.empty()) asks.erase(level);
+        }
+        idx.erase(id);
+        cout << "CANCELLED " << id << "\n";
+        return true;
+    }
+}
 
 void addAsk(int id, int price, int qty){
     Order o = {id, price, qty};
     asks[price].push_back(o);
+    Loc l = {false, price, prev(asks[price].end())};
+    idx[id] = l;
 }
 
 void printBook(map<int, list<Order>>& asks){
@@ -33,6 +65,7 @@ void matchBuy(int id, int price, int qty){
             if(it->second.front().qty <= qty){
                 cout << "TRADE " << it->second.front().qty << "@" << it->second.front().price << "\n";
                 qty -= it->second.front().qty;
+                idx.erase(it->second.front().id);
                 it->second.pop_front();
                 if(it->second.empty()){
                     asks.erase(it);
@@ -49,6 +82,7 @@ void matchBuy(int id, int price, int qty){
     if(qty){
         Order o = {id, price, qty};
         bids[price].push_back(o);
+        idx[id] = {true, price, prev(bids[price].end())};
     }
 }
 
@@ -60,6 +94,7 @@ void matchSell(int id, int price, int qty){
             if(it->second.front().qty <= qty){
                 cout << "TRADE " << it->second.front().qty << "@" << it->second.front().price << "\n";
                 qty -= it->second.front().qty;
+                idx.erase(it->second.front().id);
                 it->second.pop_front();
                 if(it->second.empty()){
                     bids.erase(it);
@@ -76,6 +111,7 @@ void matchSell(int id, int price, int qty){
     if(qty){
         Order o = {id, price, qty};
         asks[price].push_back(o);
+        idx[id] = {true, price, prev(asks[price].end())};
     }
 }
 
@@ -94,7 +130,7 @@ void printBoth(){
 }
 
 void loadBook(){
-    asks.clear();
+    asks.clear(); bids.clear(); idx.clear();
     addAsk(1, 12, 50);
     addAsk(2, 10, 30);
     addAsk(3, 11, 20);
@@ -105,11 +141,14 @@ void loadBook(){
 
 int main(){
     loadBook();
-    cout << "--- A: buy 50 @ 9 ---\n";    matchBuy(7, 9, 50);     printBoth();
-    cout << "--- B: sell 20 @ 8 ---\n";   matchSell(8, 8, 20);    printBoth();
-    cout << "--- C: sell 50 @ 9 ---\n";   matchSell(9, 9, 50);    printBoth();
-    cout << "--- D: buy 100 @ 10 ---\n";  matchBuy(10, 10, 100);  printBoth();
-    cout << "--- E: sell 10 @ 10 ---\n";  matchSell(11, 10, 10);  printBoth();
-    cout << "--- F: reload, buy 30 @ 10 ---\n";
-    loadBook(); bids.clear(); matchBuy(12, 10, 30); printBoth();
+    cout << "--- G1: cancel 4 ---\n"; cancel(4); printBoth();
+    cout << "--- G2: cancel 2 ---\n"; cancel(2); printBoth();
+    cout << "--- G3: cancel 2 again ---\n"; cancel(2);
+    cout << "--- G4: cancel unknown id 99 ---\n"; cancel(99);
+    cout << "--- G5: buy 50 @ 9 rests, then cancel it ---\n";
+    matchBuy(7, 9, 50); printBoth(); cancel(7); printBoth();
+    cout << "--- G6: buy 30 @ 11 fills 3 and 6, then cancel 3 ---\n";
+    matchBuy(8, 11, 30); cancel(3); printBoth();
+    cout << "--- G7: buy 20 @ 12 partly fills 1, then cancel 1 ---\n";
+    matchBuy(9, 12, 20); printBoth(); cancel(1); printBoth();
 }
