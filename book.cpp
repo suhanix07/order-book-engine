@@ -13,6 +13,18 @@ struct Loc{
     int price;
     list<Order>::iterator it;
 };
+
+template <typename Book>
+void printSide(const Book& b){
+    for(const auto& a : b){
+        cout << a.first << ": ";
+        for(const auto& o : a.second) cout << o.id << "(" << o.qty << ") ";
+        cout << "\n";
+    }
+}
+
+class OrderBook {
+public:
 unordered_map<int, Loc> idx;
 map<int, list<Order>> asks;
 map<int, list<Order>, greater<int>> bids;
@@ -115,40 +127,35 @@ void matchSell(int id, int price, int qty){
     }
 }
 
-template <typename Book>
-void printSide(const Book& b){
-    for(const auto& a : b){
-        cout << a.first << ": ";
-        for(const auto& o : a.second) cout << o.id << "(" << o.qty << ") ";
-        cout << "\n";
-    }
-}
 
 void printBoth(){
     cout << "ASKS:\n"; printSide(asks);
     cout << "BIDS:\n"; printSide(bids);
 }
 
-void loadBook(){
-    asks.clear(); bids.clear(); idx.clear();
-    addAsk(1, 12, 50);
-    addAsk(2, 10, 30);
-    addAsk(3, 11, 20);
-    addAsk(4, 10, 40);
-    addAsk(5, 13, 60);
-    addAsk(6, 11, 10);
+};
+
+
+void loadBook(OrderBook& ob){
+    ob.addAsk(1, 12, 50);
+    ob.addAsk(2, 10, 30);
+    ob.addAsk(3, 11, 20);
+    ob.addAsk(4, 10, 40);
+    ob.addAsk(5, 13, 60);
+    ob.addAsk(6, 11, 10);
 }
 
 int main(){
-    loadBook();
-    cout << "--- G1: cancel 4 ---\n"; cancel(4); printBoth();
-    cout << "--- G2: cancel 2 ---\n"; cancel(2); printBoth();
-    cout << "--- G3: cancel 2 again ---\n"; cancel(2);
-    cout << "--- G4: cancel unknown id 99 ---\n"; cancel(99);
+    OrderBook ob;
+    loadBook(ob);
+    cout << "--- G1: cancel 4 ---\n"; ob.cancel(4); ob.printBoth();
+    cout << "--- G2: cancel 2 ---\n"; ob.cancel(2); ob.printBoth();
+    cout << "--- G3: cancel 2 again ---\n"; ob.cancel(2);
+    cout << "--- G4: cancel unknown id 99 ---\n"; ob.cancel(99);
     cout << "--- G5: buy 50 @ 9 rests, then cancel it ---\n";
-    matchBuy(7, 9, 50); printBoth(); cancel(7); printBoth();
+    ob.matchBuy(7, 9, 50); ob.printBoth(); ob.cancel(7); ob.printBoth();
     cout << "--- G6: buy 30 @ 11 fills 3 and 6, then cancel 3 ---\n";
-    matchBuy(8, 11, 30); cancel(3); printBoth();
+    ob.matchBuy(8, 11, 30); ob.cancel(3); ob.printBoth();
     cout << "--- G7: buy 20 @ 12 partly fills 1, then cancel 1 ---\n";
-    matchBuy(9, 12, 20); printBoth(); cancel(1); printBoth();
+    ob.matchBuy(9, 12, 20); ob.printBoth(); ob.cancel(1); ob.printBoth();
 }
