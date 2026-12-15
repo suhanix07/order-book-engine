@@ -25,13 +25,16 @@ void printSide(const Book& b){
 
 class OrderBook {
 public:
+bool verbose = true;
+long long trades = 0;
+long long volume = 0;
 unordered_map<int, Loc> idx;
 map<int, list<Order>> asks;
 map<int, list<Order>, greater<int>> bids;
 
 bool cancel(int id){
     if(idx.find(id) == idx.end()){
-        cout << "CANCEL FAILED " << id << "\n";
+        if(verbose)cout << "CANCEL FAILED " << id << "\n";
         return false;
     }
     else{
@@ -47,7 +50,7 @@ bool cancel(int id){
             if(level->second.empty()) asks.erase(level);
         }
         idx.erase(id);
-        cout << "CANCELLED " << id << "\n";
+        if(verbose) cout << "CANCELLED " << id << "\n";
         return true;
     }
 }
@@ -59,24 +62,16 @@ void addAsk(int id, int price, int qty){
     idx[id] = l;
 }
 
-void printBook(map<int, list<Order>>& asks){
-    for(auto& a : asks){
-        cout << a.first << ": " ;
-        for(auto& kk : a.second){
-            cout << kk.id << "(" << kk.qty << ")" << " ";
-        }
-        cout << "\n";
-    }
-}
-
 void matchBuy(int id, int price, int qty){
     while(qty && !asks.empty()){
         auto it = asks.begin();
         if(it->first > price) break;
         else{
             if(it->second.front().qty <= qty){
-                cout << "TRADE " << it->second.front().qty << "@" << it->second.front().price << "\n";
-                qty -= it->second.front().qty;
+                int tq = it->second.front().qty;
+                if(verbose) cout << "TRADE " << tq << "@" << it->second.front().price << "\n";
+                trades++; volume += tq;
+                qty -= tq;
                 idx.erase(it->second.front().id);
                 it->second.pop_front();
                 if(it->second.empty()){
@@ -84,8 +79,10 @@ void matchBuy(int id, int price, int qty){
                 }
             }
             else{
-                int diff = it->second.front().qty - qty;
-                cout << "TRADE " << qty << "@" << it->second.front().price << "\n";
+                int tq = qty;
+                int diff = it->second.front().qty - tq;
+                if(verbose) cout << "TRADE " << tq << "@" << it->second.front().price << "\n";
+                trades++; volume += tq;
                 qty = 0;
                 it->second.front().qty = diff;
             }
@@ -104,8 +101,10 @@ void matchSell(int id, int price, int qty){
         if(it->first < price) break;
         else{
             if(it->second.front().qty <= qty){
-                cout << "TRADE " << it->second.front().qty << "@" << it->second.front().price << "\n";
-                qty -= it->second.front().qty;
+                int tq = it->second.front().qty;
+                if(verbose) cout << "TRADE " << tq << "@" << it->second.front().price << "\n";
+                trades++; volume += tq;
+                qty -= tq;
                 idx.erase(it->second.front().id);
                 it->second.pop_front();
                 if(it->second.empty()){
@@ -113,8 +112,10 @@ void matchSell(int id, int price, int qty){
                 }
             }
             else{
-                int diff = it->second.front().qty - qty;
-                cout << "TRADE " << qty << "@" << it->second.front().price << "\n";
+                int tq = qty;
+                int diff = it->second.front().qty - tq;
+                if(verbose) cout << "TRADE " << tq << "@" << it->second.front().price << "\n";
+                trades++; volume += tq;
                 qty = 0;
                 it->second.front().qty = diff;
             }
@@ -123,7 +124,7 @@ void matchSell(int id, int price, int qty){
     if(qty){
         Order o = {id, price, qty};
         asks[price].push_back(o);
-        idx[id] = {true, price, prev(asks[price].end())};
+        idx[id] = {false, price, prev(asks[price].end())};
     }
 }
 
@@ -158,4 +159,13 @@ int main(){
     ob.matchBuy(8, 11, 30); ob.cancel(3); ob.printBoth();
     cout << "--- G7: buy 20 @ 12 partly fills 1, then cancel 1 ---\n";
     ob.matchBuy(9, 12, 20); ob.printBoth(); ob.cancel(1); ob.printBoth();
+    OrderBook ob2;
+    loadBook(ob2);
+    ob2.verbose = false;
+    ob2.matchBuy(7, 20, 200);
+    cout << "--- H ---\ntrades=" << ob2.trades << " volume=" << ob2.volume << "\n";
+    cout << "--- I: sell rests, then cancel ---\n";
+    OrderBook ob3;
+    ob3.matchSell(1, 12, 10); ob3.printBoth();
+    ob3.cancel(1); ob3.printBoth();
 }
