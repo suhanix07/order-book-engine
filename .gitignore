@@ -5,3 +5,6 @@ wal_test
 *.log
 before.txt
 after*.txt
+server
+loadgen
+*.wal
