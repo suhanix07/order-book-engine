@@ -1,3 +1,7 @@
 book
 test
 bench
+wal_test
+*.log
+before.txt
+after*.txt
