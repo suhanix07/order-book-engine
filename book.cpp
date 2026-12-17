@@ -145,7 +145,7 @@ void loadBook(OrderBook& ob){
     ob.addAsk(5, 13, 60);
     ob.addAsk(6, 11, 10);
 }
-
+#ifndef BENCH
 int main(){
     OrderBook ob;
     loadBook(ob);
@@ -169,3 +169,4 @@ int main(){
     ob3.matchSell(1, 12, 10); ob3.printBoth();
     ob3.cancel(1); ob3.printBoth();
 }
+#endif
