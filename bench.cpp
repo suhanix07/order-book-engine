@@ -6,7 +6,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
-
+#include <thread>
+#include "spsc_queue.h"
 class NaiveBook {
 public:
     bool verbose = false;
@@ -101,11 +102,50 @@ void bench(const char* name, const vector<Op>& ops){
          << " | p50=" << pct(lat, 50) << "ns p99=" << pct(lat, 99)
          << "ns p99.9=" << pct(lat, 99.9) << "ns\n";
 }
+void testSpsc(){
+    SpscQueue<int> q(1024);
+    const int N = 1000000;
+    thread p([&]{ for(int i = 0; i < N; i++) while(!q.push(i)) {} });
+    long long bad = 0; int x;
+    for(int i = 0; i < N; ){
+        if(q.pop(x)){ if(x != i) bad++; i++; }
+    }
+    p.join();
+    cout << "SPSC test: " << (bad == 0 ? "PASS" : "FAIL")
+         << " (out of order: " << bad << ")\n";
+}
 
+void pipeline(const vector<Op>& ops){
+    SpscQueue<Op> q(1 << 16);
+    OrderBook b;
+    b.verbose = false;
+    long long cancelsOk = 0;
+    auto t0 = chrono::steady_clock::now();
+    thread producer([&]{
+        for(const auto& op : ops)
+            while(!q.push(op)) {}
+    });
+    size_t done = 0;
+    Op op;
+    while(done < ops.size()){
+        if(!q.pop(op)) continue;
+        if(op.type == 0) b.matchBuy(op.id, op.price, op.qty);
+        else if(op.type == 1) b.matchSell(op.id, op.price, op.qty);
+        else if(b.cancel(op.id)) cancelsOk++;
+        done++;
+    }
+    producer.join();
+    auto t1 = chrono::steady_clock::now();
+    double ms = chrono::duration<double, milli>(t1 - t0).count();
+    cout << "Pipeline (SPSC): total " << ms << " ms | trades=" << b.trades
+         << " volume=" << b.volume << " cancels_ok=" << cancelsOk << "\n";
+}
 int main(int argc, char** argv){
     int n = argc > 1 ? atoi(argv[1]) : 20000;
     auto ops = generate(n);
     cout << "orders: " << n << "\n";
     bench<OrderBook>("OrderBook", ops);
     bench<NaiveBook>("NaiveBook", ops);
+    testSpsc();
+    pipeline(ops);
 }
