@@ -1,5 +1,7 @@
 # order-book-engine
 
+[![CI](https://github.com/suhanix07/order-book-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/suhanix07/order-book-engine/actions/workflows/ci.yml)
+
 A limit order book and matching engine in C++20 with a write-ahead log, a lock-free input queue and a TCP server.
 
 ## What it does
