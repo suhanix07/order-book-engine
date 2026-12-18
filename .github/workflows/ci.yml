@@ -11,19 +11,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build
+      - name: Configure and build
+        run: |
+          cmake -S . -B build
+          cmake --build build -j
+
+      - name: Run tests
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Build benchmark and server
         run: |
           g++ -O2 -std=c++20 -Wall -pthread bench.cpp -o bench
-          g++ -O2 -std=c++20 -Wall wal_test.cpp -o wal_test
           g++ -O2 -std=c++20 -Wall -pthread server.cpp -o server
           g++ -O2 -std=c++20 -Wall loadgen.cpp -o loadgen
-
-      - name: Crash recovery tests
-        run: |
-          ./wal_test | tee wal.out
-          test "$(grep -c PASS wal.out)" -eq 3
 
       - name: Both books must agree
         run: |
           ./bench 20000 | tee bench.out
           test "$(grep -E '^(OrderBook|NaiveBook)' bench.out | sed -E 's/.*(trades=[0-9]+ volume=[0-9]+ cancels_ok=[0-9]+).*/\1/' | sort -u | wc -l)" -eq 1
+      - name: Docker image builds
+        run: docker build -t order-book-engine .
+
+      - name: Benchmark runs inside the container
+        run: docker run --rm order-book-engine ./bench 20000

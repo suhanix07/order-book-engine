@@ -1,0 +1,12 @@
+build/
+.git/
+*.log
+*.wal
+before.txt
+after*.txt
+bench
+book
+server
+loadgen
+test
+wal_test
