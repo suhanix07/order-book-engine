@@ -8,3 +8,4 @@ after*.txt
 server
 loadgen
 *.wal
+build/
