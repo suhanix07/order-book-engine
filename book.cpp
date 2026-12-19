@@ -25,6 +25,7 @@ void printSide(const Book& b){
 
 class OrderBook {
 public:
+OrderBook() { idx.reserve(1 << 17); }
 bool verbose = true;
 long long trades = 0;
 long long volume = 0;
@@ -90,8 +91,9 @@ void matchBuy(int id, int price, int qty){
     }
     if(qty){
         Order o = {id, price, qty};
-        bids[price].push_back(o);
-        idx[id] = {true, price, prev(bids[price].end())};
+        auto& lvl = bids[price];
+        lvl.push_back(o);
+        idx[id] = {true, price, prev(lvl.end())};
     }
 }
 
@@ -123,8 +125,9 @@ void matchSell(int id, int price, int qty){
     }
     if(qty){
         Order o = {id, price, qty};
-        asks[price].push_back(o);
-        idx[id] = {false, price, prev(asks[price].end())};
+        auto& lvl = asks[price];
+        lvl.push_back(o);
+        idx[id] = {false, price, prev(lvl.end())};
     }
 }
 

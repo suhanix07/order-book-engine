@@ -9,3 +9,11 @@ server
 loadgen
 *.wal
 build/
+prof
+callgrind.out*
+measure.sh
+runs_*.txt
+bench_before
+bench_after
+ab.sh
+ab_*.txt

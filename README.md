@@ -36,3 +36,9 @@ Laptop, WSL2, -O2, 100k synthetic orders, fixed seed.
 - Replay starts from the start of the log; there are no snapshots yet.
 - Group commit can lose up to the last 999 records on power loss.
 - The server handles one client at a time and does not acknowledge individual orders.
+## Performance notes
+I profiled the book with callgrind on 20k orders. About a third of all instructions were in malloc and free, so I tried a pool allocator (std::pmr). Measured with the benchmark it was about 30% slower, so I reverted it.
+
+Two smaller changes did help: reserving space in the order-ID hash map up front, and doing one price-level lookup instead of two when a leftover order rests. Against the committed version (15 runs each, medians, two separate sessions), total time and median latency were about 15% lower. The tail percentiles (p99, p99.9) moved more between identical runs than the change did, so I make no claim about the tail.
+
+Method: profile first, change one thing at a time, and compare before and after in the same session. Run-to-run noise on a laptop is 10-40% for tail latency.
